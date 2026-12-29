@@ -4,13 +4,46 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panneau de bord - rover minecraft</title>
-  <link rel="stylesheet" href="style.css">
+  <style>
+    body { margin: 0; min-height: 100vh; background: #1e1f22; color: white; font-family: Arial, sans-serif; text-align: center; padding: 80px 20px; box-sizing: border-box; overflow-x: hidden; }
+    h1 { font-size: 42px; }
+    p { color: #b5bac1; }
+    a.bouton { display: inline-block; margin-top: 20px; padding: 14px 28px; background: #5865f2; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; }
+    a.bouton:hover { background: #4752c4; }
+    .flocon { position: fixed; top: -20px; color: white; pointer-events: none; animation: tomber linear infinite; }
+    @keyframes tomber { to { transform: translateY(110vh); } }
+    #soleil { position: fixed; top: 15px; right: 20px; font-size: 60px; pointer-events: none; }
+  </style>
 </head>
 <body>
   <h1>Panneau de bord</h1>
   <p>Connecte-toi avec ton compte Discord pour voir tes serveurs.</p>
-  <a href="https://discord.com/oauth2/authorize?client_id=1572630454945845421&response_type=token&redirect_uri=https%3A%2F%2F00ioan.github.io%2Fpranke.fr%2Fpanneau-de-bord.html&scope=identify+guilds">
-    Se connecter avec Discord
-  </a>
+  <a class="bouton" href="https://discord.com/oauth2/authorize?client_id=1572630454945845421&response_type=token&redirect_uri=https%3A%2F%2F00ioan.github.io%2Fpanneau-de-bord%2Fpanneau-de-bord.html&scope=identify+guilds">Se connecter avec Discord</a>
+
+  <script>
+    var aujourdhui = new Date();
+    var mois = aujourdhui.getMonth() + 1;
+    var jour = aujourdhui.getDate();
+
+    if (mois === 12 && (jour === 24 || jour === 29)) {
+      for (var i = 0; i < 40; i++) {
+        var f = document.createElement('div');
+        f.className = 'flocon';
+        f.textContent = '\u2744';
+        f.style.left = Math.random() * 100 + 'vw';
+        f.style.fontSize = (12 + Math.random() * 20) + 'px';
+        f.style.animationDuration = (5 + Math.random() * 8) + 's';
+        f.style.animationDelay = (-Math.random() * 10) + 's';
+        document.body.appendChild(f);
+      }
+    }
+
+    if (mois >= 6 && mois <= 8) {
+      var s = document.createElement('div');
+      s.id = 'soleil';
+      s.textContent = '\u2600\uFE0F';
+      document.body.appendChild(s);
+    }
+  </script>
 </body>
 </html>
