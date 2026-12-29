@@ -9,7 +9,6 @@
     h1 { font-size: 42px; }
     p { color: #b5bac1; }
     a.bouton { display: inline-block; margin-top: 20px; padding: 14px 28px; background: #5865f2; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; }
-    a.bouton:hover { background: #4752c4; }
     .flocon { position: fixed; top: -20px; color: white; pointer-events: none; animation: tomber linear infinite; }
     @keyframes tomber { to { transform: translateY(110vh); } }
     #soleil { position: fixed; top: 15px; right: 20px; font-size: 60px; pointer-events: none; }
@@ -43,6 +42,12 @@
       s.id = 'soleil';
       s.textContent = '\u2600\uFE0F';
       document.body.appendChild(s);
+    }
+  </script>
+
+  <script>
+    if (!location.hash.includes('access_token') && !location.search.includes('error')) {
+      window.location.href = document.querySelector('a.bouton').href;
     }
   </script>
 </body>
