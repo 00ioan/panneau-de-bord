@@ -5,10 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panneau de bord - rover minecraft</title>
   <style>
-    body { margin: 0; min-height: 100vh; background: #1e1f22; color: white; font-family: Arial, sans-serif; text-align: center; padding: 80px 20px; box-sizing: border-box; overflow-x: hidden; }
+    body { margin: 0; min-height: 100vh; background: #1e1f22; color: white; font-family: Arial, sans-serif; text-align: center; padding: 60px 20px; box-sizing: border-box; overflow-x: hidden; }
     h1 { font-size: 42px; }
     p { color: #b5bac1; }
-    a.bouton { display: inline-block; margin-top: 20px; padding: 14px 28px; background: #5865f2; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; }
+    a.bouton { display: inline-block; margin-top: 10px; padding: 10px 20px; background: #5865f2; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; }
+    #liste { max-width: 500px; margin: 30px auto; text-align: left; }
+    .serveur { display: flex; align-items: center; gap: 14px; background: #2b2d31; padding: 12px 16px; border-radius: 10px; margin-bottom: 10px; }
+    .serveur img, .serveur .sans-icone { width: 44px; height: 44px; border-radius: 50%; background: #5865f2; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    .serveur span.nom { flex: 1; font-weight: bold; }
     .flocon { position: fixed; top: -20px; color: white; pointer-events: none; animation: tomber linear infinite; }
     @keyframes tomber { to { transform: translateY(110vh); } }
     #soleil { position: fixed; top: 15px; right: 20px; font-size: 60px; pointer-events: none; }
@@ -16,15 +20,17 @@
 </head>
 <body>
   <h1>Panneau de bord</h1>
-  <p>Connecte-toi avec ton compte Discord pour voir tes serveurs.</p>
-  <a class="bouton" href="https://discord.com/oauth2/authorize?client_id=1572630454945845421&response_type=token&redirect_uri=https%3A%2F%2F00ioan.github.io%2Fpanneau-de-bord%2Fpanneau-de-bord.html&scope=identify+guilds">Se connecter avec Discord</a>
+  <p id="message">Connexion en cours...</p>
+  <div id="liste"></div>
 
   <script>
+    var CLIENT_ID = "1572630454945845421";
+
     var aujourdhui = new Date();
     var mois = aujourdhui.getMonth() + 1;
     var jour = aujourdhui.getDate();
 
-    if (mois === 12 && (jour === 24 || jour === 29)) {
+    if (mois === 12 && jour === 25) {
       for (var i = 0; i < 40; i++) {
         var f = document.createElement('div');
         f.className = 'flocon';
@@ -43,11 +49,54 @@
       s.textContent = '\u2600\uFE0F';
       document.body.appendChild(s);
     }
-  </script>
 
-  <script>
-    if (!location.hash.includes('access_token') && !location.search.includes('error')) {
-      window.location.href = document.querySelector('a.bouton').href;
+    var lienConnexion = "https://discord.com/oauth2/authorize?client_id=" + CLIENT_ID +
+      "&response_type=token&redirect_uri=" + encodeURIComponent("https://00ioan.github.io/panneau-de-bord/panneau-de-bord.html") +
+      "&scope=identify+guilds";
+
+    var params = new URLSearchParams(location.hash.substring(1));
+    var token = params.get('access_token');
+
+    if (!token) {
+      if (!location.search.includes('error')) {
+        window.location.href = lienConnexion;
+      } else {
+        document.getElementById('message').innerHTML = 'Connexion refusée. <a class="bouton" href="' + lienConnexion + '">Réessayer</a>';
+      }
+    } else {
+      var entetes = { Authorization: 'Bearer ' + token };
+
+      fetch('https://discord.com/api/users/@me', { headers: entetes })
+        .then(function (r) { return r.json(); })
+        .then(function (u) {
+          document.getElementById('message').textContent = 'Connecté en tant que ' + (u.global_name || u.username) + '. Voici tes serveurs.';
+        });
+
+      fetch('https://discord.com/api/users/@me/guilds', { headers: entetes })
+        .then(function (r) { return r.json(); })
+        .then(function (serveurs) {
+          var liste = document.getElementById('liste');
+          var admin = serveurs.filter(function (g) {
+            var p = BigInt(g.permissions);
+            return (p & 0x8n) !== 0n || (p & 0x20n) !== 0n;
+          });
+          if (admin.length === 0) {
+            liste.innerHTML = '<p>Aucun serveur où tu es admin.</p>';
+            return;
+          }
+          admin.forEach(function (g) {
+            var div = document.createElement('div');
+            div.className = 'serveur';
+            var icone = g.icon
+              ? '<img src="https://cdn.discordapp.com/icons/' + g.id + '/' + g.icon + '.png">'
+              : '<div class="sans-icone">' + g.name.charAt(0).toUpperCase() + '</div>';
+            var lienBot = 'https://discord.com/oauth2/authorize?client_id=' + CLIENT_ID +
+              '&scope=bot+applications.commands&guild_id=' + g.id + '&disable_guild_select=true';
+            div.innerHTML = icone + '<span class="nom"></span><a class="bouton" href="' + lienBot + '">Inviter le bot</a>';
+            div.querySelector('.nom').textContent = g.name;
+            liste.appendChild(div);
+          });
+        });
     }
   </script>
 </body>
