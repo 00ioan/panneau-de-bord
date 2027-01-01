@@ -7,9 +7,12 @@
   <style>
     body { margin: 0; min-height: 100vh; background: #1e1f22; color: white; font-family: Arial, sans-serif; text-align: center; padding: 60px 20px; box-sizing: border-box; overflow-x: hidden; }
     h1 { font-size: 42px; }
+    h2 { font-size: 18px; color: #b5bac1; margin: 30px 0 10px; }
     p { color: #b5bac1; }
-    a.bouton { display: inline-block; margin-top: 10px; padding: 10px 20px; background: #5865f2; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; }
+    a.bouton { display: inline-block; padding: 10px 20px; background: #5865f2; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; }
+    a.param { background: #248046; }
     #liste { max-width: 500px; margin: 30px auto; text-align: left; }
+    hr { border: none; border-top: 2px solid #3f4147; margin: 25px 0; }
     .serveur { display: flex; align-items: center; gap: 14px; background: #2b2d31; padding: 12px 16px; border-radius: 10px; margin-bottom: 10px; }
     .serveur img, .serveur .sans-icone { width: 44px; height: 44px; border-radius: 50%; background: #5865f2; display: flex; align-items: center; justify-content: center; font-weight: bold; }
     .serveur span.nom { flex: 1; font-weight: bold; }
@@ -25,6 +28,7 @@
 
   <script>
     var CLIENT_ID = "1572630454945845421";
+    var API_BOT = "https://rover-minecraft.onrender.com/serveurs-bot";
 
     var aujourdhui = new Date();
     var mois = aujourdhui.getMonth() + 1;
@@ -57,6 +61,24 @@
     var params = new URLSearchParams(location.hash.substring(1));
     var token = params.get('access_token');
 
+    function ligne(g, avecBot) {
+      var div = document.createElement('div');
+      div.className = 'serveur';
+      var icone = g.icon
+        ? '<img src="https://cdn.discordapp.com/icons/' + g.id + '/' + g.icon + '.png">'
+        : '<div class="sans-icone">' + g.name.charAt(0).toUpperCase() + '</div>';
+      var lien;
+      if (avecBot) {
+        lien = '<a class="bouton param" href="parametres.html?serveur=' + g.id + '">Paramètres</a>';
+      } else {
+        lien = '<a class="bouton" href="https://discord.com/oauth2/authorize?client_id=' + CLIENT_ID +
+          '&scope=bot+applications.commands&guild_id=' + g.id + '&disable_guild_select=true">Inviter le bot</a>';
+      }
+      div.innerHTML = icone + '<span class="nom"></span>' + lien;
+      div.querySelector('.nom').textContent = g.name;
+      return div;
+    }
+
     if (!token) {
       if (!location.search.includes('error')) {
         window.location.href = lienConnexion;
@@ -72,31 +94,45 @@
           document.getElementById('message').textContent = 'Connecté en tant que ' + (u.global_name || u.username) + '. Voici tes serveurs.';
         });
 
-      fetch('https://discord.com/api/users/@me/guilds', { headers: entetes })
-        .then(function (r) { return r.json(); })
-        .then(function (serveurs) {
-          var liste = document.getElementById('liste');
-          var admin = serveurs.filter(function (g) {
-            var p = BigInt(g.permissions);
-            return (p & 0x8n) !== 0n || (p & 0x20n) !== 0n;
-          });
-          if (admin.length === 0) {
-            liste.innerHTML = '<p>Aucun serveur où tu es admin.</p>';
-            return;
-          }
-          admin.forEach(function (g) {
-            var div = document.createElement('div');
-            div.className = 'serveur';
-            var icone = g.icon
-              ? '<img src="https://cdn.discordapp.com/icons/' + g.id + '/' + g.icon + '.png">'
-              : '<div class="sans-icone">' + g.name.charAt(0).toUpperCase() + '</div>';
-            var lienBot = 'https://discord.com/oauth2/authorize?client_id=' + CLIENT_ID +
-              '&scope=bot+applications.commands&guild_id=' + g.id + '&disable_guild_select=true';
-            div.innerHTML = icone + '<span class="nom"></span><a class="bouton" href="' + lienBot + '">Inviter le bot</a>';
-            div.querySelector('.nom').textContent = g.name;
-            liste.appendChild(div);
-          });
+      Promise.all([
+        fetch('https://discord.com/api/users/@me/guilds', { headers: entetes }).then(function (r) { return r.json(); }),
+        fetch(API_BOT).then(function (r) { return r.json(); }).catch(function () { return []; })
+      ]).then(function (res) {
+        var serveurs = res[0];
+        var idsBot = Array.isArray(res[1]) ? res[1] : [];
+        var liste = document.getElementById('liste');
+
+        var admin = serveurs.filter(function (g) {
+          var p = BigInt(g.permissions);
+          return (p & 0x8n) !== 0n || (p & 0x20n) !== 0n;
         });
+
+        var avecBot = admin.filter(function (g) { return idsBot.indexOf(g.id) !== -1; });
+        var sansBot = admin.filter(function (g) { return idsBot.indexOf(g.id) === -1; });
+
+        if (admin.length === 0) {
+          liste.innerHTML = '<p>Aucun serveur où tu es admin.</p>';
+          return;
+        }
+
+        if (avecBot.length > 0) {
+          var h = document.createElement('h2');
+          h.textContent = 'Serveurs avec le bot';
+          liste.appendChild(h);
+          avecBot.forEach(function (g) { liste.appendChild(ligne(g, true)); });
+        }
+
+        if (avecBot.length > 0 && sansBot.length > 0) {
+          liste.appendChild(document.createElement('hr'));
+        }
+
+        if (sansBot.length > 0) {
+          var h2 = document.createElement('h2');
+          h2.textContent = 'Serveurs sans le bot';
+          liste.appendChild(h2);
+          sansBot.forEach(function (g) { liste.appendChild(ligne(g, false)); });
+        }
+      });
     }
   </script>
 </body>
