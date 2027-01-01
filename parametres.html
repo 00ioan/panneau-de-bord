@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paramètres - rover minecraft</title>
+  <style>
+    body { margin: 0; min-height: 100vh; background: #1e1f22; color: white; font-family: Arial, sans-serif; text-align: center; padding: 60px 20px; box-sizing: border-box; }
+    h1 { font-size: 36px; }
+    p, label { color: #b5bac1; }
+    .carte { max-width: 500px; margin: 30px auto; background: #2b2d31; padding: 20px; border-radius: 10px; text-align: left; }
+    input, textarea { width: 100%; box-sizing: border-box; margin: 8px 0 16px; padding: 10px; border-radius: 6px; border: none; background: #1e1f22; color: white; font-family: Arial, sans-serif; }
+    button { padding: 10px 20px; background: #248046; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    a { color: #00a8fc; }
+  </style>
+</head>
+<body>
+  <h1>Paramètres du serveur</h1>
+  <p id="info">Serveur : ...</p>
+
+  <div class="carte">
+    <label for="bienvenue">Message de bienvenue</label>
+    <textarea id="bienvenue" rows="3" placeholder="Bonjour à tous et bienvenue !"></textarea>
+    <button id="enregistrer">Enregistrer</button>
+    <p id="etat"></p>
+  </div>
+
+  <p><a href="panneau-de-bord.html">Retour à mes serveurs</a></p>
+
+  <script>
+    var params = new URLSearchParams(location.search);
+    var serveurId = params.get('serveur');
+    document.getElementById('info').textContent = 'Serveur numéro ' + serveurId;
+
+    var cle = 'reglages-' + serveurId;
+    var champ = document.getElementById('bienvenue');
+    var etat = document.getElementById('etat');
+
+    var enregistre = localStorage.getItem(cle);
+    if (enregistre) {
+      champ.value = JSON.parse(enregistre).bienvenue || '';
+    }
+
+    document.getElementById('enregistrer').addEventListener('click', function () {
+      localStorage.setItem(cle, JSON.stringify({ bienvenue: champ.value }));
+      etat.textContent = 'Enregistré sur ce navigateur.';
+    });
+  </script>
+</body>
+</html>
